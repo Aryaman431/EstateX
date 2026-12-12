@@ -264,7 +264,7 @@ export default function Dashboard() {
                       </Button>
                     </div>
                     <div className="divide-y divide-border">
-                      {myProperties.length === 0 ? (
+                      {(Array.isArray(myProperties) ? myProperties : []).length === 0 ? (
                         <div className="p-12 text-center">
                           <Layers className="w-12 h-12 text-textMuted mx-auto mb-4" />
                           <h3 className="font-display text-lg text-textPrimary mb-2">No listings yet</h3>
@@ -272,7 +272,7 @@ export default function Dashboard() {
                           <Button variant="bronze" onClick={openCreate}><Plus className="w-4 h-4 mr-2" /> Create Listing</Button>
                         </div>
                       ) : (
-                        myProperties.map(prop => (
+                        (Array.isArray(myProperties) ? myProperties : []).map(prop => (
                           <div key={prop._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-surface flex-shrink-0 overflow-hidden">
                               {prop.images?.[0] ? (
@@ -298,13 +298,13 @@ export default function Dashboard() {
                   </div>
                 )}
 
-                {(role === "owner" || role === "agent") && myEnquiries.length > 0 && (
+                {(role === "owner" || role === "agent") && (Array.isArray(myEnquiries) ? myEnquiries : []).length > 0 && (
                   <div className="card mt-6">
                     <div className="p-6 border-b border-border">
                       <h2 className="font-display text-lg font-medium">Enquiries Received</h2>
                     </div>
                     <div className="divide-y divide-border">
-                      {myEnquiries.slice(0, 10).map(enq => (
+                      {(Array.isArray(myEnquiries) ? myEnquiries : []).slice(0, 10).map(enq => (
                         <div key={enq._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                           <div className="flex-1">
                             <p className="font-medium text-textPrimary">{enq.senderName} ({enq.senderEmail})</p>
@@ -330,7 +330,7 @@ export default function Dashboard() {
                           <h2 className="font-display text-lg font-medium">All Properties (Moderation)</h2>
                         </div>
                         <div className="divide-y divide-border">
-                          {allProperties.length === 0 ? <p className="p-12 text-center text-textMuted">No properties to moderate</p> : allProperties.map(prop => (
+                          {(Array.isArray(allProperties) ? allProperties : []).length === 0 ? <p className="p-12 text-center text-textMuted">No properties to moderate</p> : (Array.isArray(allProperties) ? allProperties : []).map(prop => (
                             <div key={prop._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-surface flex-shrink-0 overflow-hidden">
                                 {prop.images?.[0] ? (
@@ -363,7 +363,7 @@ export default function Dashboard() {
                           <h2 className="font-display text-lg font-medium">All Enquiries</h2>
                         </div>
                         <div className="divide-y divide-border">
-                          {allEnquiries.length === 0 ? <p className="p-12 text-center text-textMuted">No enquiries found</p> : allEnquiries.slice(0, 50).map(enq => (
+                          {(Array.isArray(allEnquiries) ? allEnquiries : []).length === 0 ? <p className="p-12 text-center text-textMuted">No enquiries found</p> : (Array.isArray(allEnquiries) ? allEnquiries : []).slice(0, 50).map(enq => (
                             <div key={enq._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                               <div className="flex-1">
                                 <p className="font-medium text-textPrimary">{enq.senderName} ({enq.senderEmail})</p>
@@ -382,7 +382,7 @@ export default function Dashboard() {
                         <h2 className="font-display text-lg font-medium">All Enquiries</h2>
                       </div>
                       <div className="divide-y divide-border">
-                        {allEnquiries.slice(0, 20).map(enq => (
+                        {(Array.isArray(allEnquiries) ? allEnquiries : []).length === 0 ? <p className="p-12 text-center text-textMuted">No enquiries found</p> : (Array.isArray(allEnquiries) ? allEnquiries : []).slice(0, 20).map(enq => (
                           <div key={enq._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                             <div className="flex-1">
                               <p className="font-medium text-textPrimary">{enq.senderName} ({enq.senderEmail})</p>
