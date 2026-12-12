@@ -9,7 +9,7 @@ router.get("/health", propertyController.getHealth);
 
 router.get("/properties", [
   query("page").optional().isInt({ min: 1 }),
-  query("limit").optional().isInt({ min: 1, max: 50 }),
+  query("limit").optional().isInt({ min: 1, max: 100 }),
   query("minPrice").optional().isFloat({ min: 0 }),
   query("maxPrice").optional().isFloat({ min: 0 }),
   query("bedrooms").optional().isInt({ min: 0 })
@@ -68,3 +68,4 @@ router.post("/enquiries", [
 router.get("/dashboard/summary", propertyController.getDashboardSummary);
 
 export default router;
+

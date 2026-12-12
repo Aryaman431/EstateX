@@ -1,4 +1,5 @@
-﻿import Property from "../models/Property.js";
+﻿import mongoose from "mongoose";
+import Property from "../models/Property.js";
 import Enquiry from "../models/Enquiry.js";
 import User from "../models/User.js";
 
@@ -212,7 +213,7 @@ export const createEnquiry = async (req, res) => {
 export const getDashboardSummary = async (req, res) => {
   try {
     const role = req.query.role || "seeker";
-    const userId = req.user?.id;
+    const userId = req.user?.id || req.query.userId;
     
     const [totalProperties, approvedProperties, pendingProperties, flaggedProperties, totalEnquiries, totalUsers] = await Promise.all([
       Property.countDocuments(),
@@ -226,14 +227,12 @@ export const getDashboardSummary = async (req, res) => {
     let summary = { totalProperties, approvedProperties, pendingProperties, flaggedProperties, totalEnquiries, totalUsers };
 
     if (role === "owner" || role === "agent") {
-      const myProperties = await Property.countDocuments({ ownerId: userId });
-      const myEnquiries = await Enquiry.countDocuments({ 
-        propertyId: { $in: await Property.find({ ownerId: userId }).distinct("_id") }
-      });
+      const myProperties = userId ? await Property.countDocuments({ ownerId: userId }) : 0;
+      const myEnquiries = userId ? await Enquiry.countDocuments({ propertyId: { $in: await Property.find({ ownerId: userId }).distinct("_id") } }) : 0;
       summary = { ...summary, myProperties, myEnquiries };
     } else if (role === "seeker") {
-      const savedCount = userId ? (await User.findById(userId)).savedProperties.length : 0;
-      const myEnquiries = userId ? await Enquiry.countDocuments({ senderEmail: (await User.findById(userId)).email }) : 0;
+      const savedCount = userId ? (await User.findById(userId))?.savedProperties?.length || 0 : 0;
+      const myEnquiries = userId ? await Enquiry.countDocuments({ senderEmail: (await User.findById(userId))?.email || "" }) : 0;
       summary = { ...summary, savedProperties: savedCount, myEnquiries };
     }
 
@@ -242,5 +241,3 @@ export const getDashboardSummary = async (req, res) => {
     res.status(500).json({ error: "Failed to fetch dashboard summary", details: error.message });
   }
 };
-
-import mongoose from "mongoose";

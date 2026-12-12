@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+﻿import mongoose from "mongoose";
 import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
@@ -29,8 +29,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Room", imageUrl: "https://images.unsplash.com/photo-1600596542815-ff93c6213c6e?w=1200&q=80", hotspots: [] },
       { room: "Master Bedroom", imageUrl: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   },
   {
     title: "Azure Penthouse - Sky Residence",
@@ -54,8 +53,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Area", imageUrl: "https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=1200&q=80", hotspots: [] },
       { room: "Terrace", imageUrl: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   },
   {
     title: "Emerald Apartment - Urban Sanctuary",
@@ -79,8 +77,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Room", imageUrl: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=1200&q=80", hotspots: [] },
       { room: "Bedroom", imageUrl: "https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   },
   {
     title: "Goa Beach Villa - Coastal Paradise",
@@ -104,8 +101,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Room", imageUrl: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80", hotspots: [] },
       { room: "Garden", imageUrl: "https://images.unsplash.com/photo-1600596542815-ff93c6213c6e?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   },
   {
     title: "Hyderabad Tech Villa - Innovation Hub",
@@ -129,8 +125,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Room", imageUrl: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=1200&q=80", hotspots: [] },
       { room: "Office", imageUrl: "https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   },
   {
     title: "Kolkata Heritage Apartment - Colonial Charm",
@@ -154,8 +149,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Room", imageUrl: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=1200&q=80", hotspots: [] },
       { room: "Dining", imageUrl: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   },
   {
     title: "Pune Luxury Apartment - Modern Living",
@@ -179,8 +173,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Room", imageUrl: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=1200&q=80", hotspots: [] },
       { room: "Balcony", imageUrl: "https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   },
   {
     title: "Chennai Marina Penthouse - Ocean View",
@@ -204,8 +197,7 @@ const FALLBACK_PROPERTIES = [
       { room: "Living Area", imageUrl: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=80", hotspots: [] },
       { room: "Terrace", imageUrl: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=1200&q=80", hotspots: [] }
     ],
-    status: "approved",
-    ownerId: null
+    status: "approved"
   }
 ];
 
@@ -220,7 +212,7 @@ async function seed() {
     await mongoose.connect(uri);
     console.log("Connected to MongoDB");
 
-    // Create demo users if they don't exist
+    // Create demo users if they don'"'"'t exist
     const demoUsers = [
       { name: "Demo Seeker", email: "seeker@estatex.com", password: "demo1234", role: "seeker" },
       { name: "Demo Owner", email: "owner@estatex.com", password: "demo1234", role: "owner" },
@@ -228,22 +220,35 @@ async function seed() {
       { name: "Demo Admin", email: "admin@estatex.com", password: "demo1234", role: "admin" }
     ];
 
+    let ownerUser = null;
+
     for (const u of demoUsers) {
       const existing = await User.findOne({ email: u.email });
       if (!existing) {
         const hashed = await bcrypt.hash(u.password, 10);
-        await User.create({ ...u, passwordHash: hashed });
+        const created = await User.create({ ...u, passwordHash: hashed });
         console.log(`Created user: ${u.email} (${u.role})`);
+        if (u.role === "owner") {
+          ownerUser = created;
+        }
       } else {
         console.log(`User exists: ${u.email}`);
+        if (u.role === "owner") {
+          ownerUser = existing;
+        }
       }
+    }
+
+    if (!ownerUser) {
+      console.error("Owner user not found - cannot seed properties without ownerId");
+      return;
     }
 
     // Seed properties
     for (const p of FALLBACK_PROPERTIES) {
       const exists = await Property.findOne({ title: p.title, city: p.city });
       if (!exists) {
-        await Property.create(p);
+        await Property.create({ ...p, ownerId: ownerUser._id });
         console.log(`Created property: ${p.title}`);
       } else {
         console.log(`Property exists: ${p.title}`);
@@ -259,3 +264,5 @@ async function seed() {
 }
 
 seed();
+
+

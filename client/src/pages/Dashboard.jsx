@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Home, Layers, Shield, Users, Building, Clock, Mail, MapPin, Phone, Eye, Edit, Trash2, Check, Flag, Plus, Search, Filter, Download, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { Home, Layers, Shield, Users, Building, Clock, Mail, MapPin, Phone, Eye, Edit, Trash2, Check, Flag, Plus, Search, Filter, Download, ArrowRight, ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
@@ -449,3 +450,7 @@ function StatCard({ icon: Icon, label, value, color }) {
     </div>
   );
 }
+
+
+
+
