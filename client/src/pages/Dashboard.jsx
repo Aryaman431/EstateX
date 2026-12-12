@@ -184,7 +184,7 @@ export default function Dashboard() {
   const formatDate = (d) => {
     const date = new Date(d);
     if (Number.isNaN(date.getTime())) return "—";
-    return date.toLocaleDateString("en-IN", { day: "short", month: "short", year: "numeric" });
+    return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   };
 
   return (
