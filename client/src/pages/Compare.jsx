@@ -11,6 +11,7 @@ import { useReducedMotion } from "../utils/helpers";
 import { propertyApi, valuationApi } from "../utils/api";
 import { formatPrice, formatPricePerSqFt, calculateEMI } from "../utils/helpers";
 import { useCompare } from "../context/AppContext";
+import { FALLBACK_PROPERTIES } from "../data/fallbackProperties";
 
 const COMPARISON_ROWS = [
   { key: "images", label: "Images", type: "image" },
@@ -26,15 +27,34 @@ const COMPARISON_ROWS = [
   { key: "floor", label: "Floor", type: "text" },
   { key: "valuation", label: "Est. Valuation", type: "valuation" },
   { key: "emi", label: "Monthly EMI (20% down, 8.5%, 20yr)", type: "emi" },
-  { key: "amenities", label: "Amenities", type: "amenities" }
+  { key: "amenities", label: "Amenities", type: "amenities" },
+  { key: "status", label: "Status", type: "status" }
 ];
 
 export default function Compare() {
   const reduceMotion = useReducedMotion();
-  const { items, remove, clear } = useCompare();
+  const { items, remove, toggle, clear } = useCompare();
   const [valuationData, setValuationData] = useState({});
   const [loadingValuation, setLoadingValuation] = useState({});
   const [exportModal, setExportModal] = useState(false);
+  const [availableProperties, setAvailableProperties] = useState(FALLBACK_PROPERTIES);
+
+  useEffect(() => {
+    const fetchProperties = async () => {
+      try {
+        const res = await propertyApi.getAll({ limit: 100 });
+        const apiProperties = res.data.properties || [];
+        const merged = [...apiProperties, ...FALLBACK_PROPERTIES.filter(
+          fallback => !apiProperties.some(property => property._id === fallback._id)
+        )];
+        setAvailableProperties(merged);
+      } catch (error) {
+        console.warn("API offline, using fallback properties:", error.message);
+        setAvailableProperties(FALLBACK_PROPERTIES);
+      }
+    };
+    fetchProperties();
+  }, []);
 
   useEffect(() => {
     const fetchValuations = async () => {
@@ -105,7 +125,23 @@ export default function Compare() {
                 <p className="text-textSecondary text-lg mb-8">
                   Add up to 3 properties from Discover or Property Details to see a detailed side-by-side comparison.
                 </p>
-                <Link to="/discover"><Button variant="bronze" size="lg"><GitBranch className="w-5 h-5" /> Start Comparing</Button></Link>
+                <div className="grid sm:grid-cols-2 gap-3 text-left">
+                  {availableProperties.slice(0, 6).map(property => (
+                    <button
+                      key={property._id}
+                      type="button"
+                      onClick={() => toggle(property)}
+                      className="card p-4 flex items-center gap-3 text-left hover:border-accentBronze"
+                    >
+                      <GitBranch className="w-5 h-5 text-accentBronze flex-shrink-0" />
+                      <span>
+                        <span className="block font-medium text-textPrimary">{property.title}</span>
+                        <span className="block text-sm text-textSecondary">{property.city}, {property.locality}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <Link to="/discover" className="inline-block mt-6"><Button variant="outline" size="lg">Browse All Properties</Button></Link>
               </motion.div>
             </div>
           </section>
@@ -283,6 +319,8 @@ export default function Compare() {
             {prop.amenities?.length > 4 && <span className="px-2 py-0.5 text-xs text-textMuted">+{prop.amenities.length - 4} more</span>}
           </div>
         );
+      case "status":
+        return <span className={`badge ${prop.status === "approved" ? "badge-approved" : prop.status === "pending" ? "badge-pending" : "badge-flagged"}`}>{prop.status}</span>;
       default:
         return <span className="text-textSecondary">{prop[row.key] || "—"}</span>;
     }

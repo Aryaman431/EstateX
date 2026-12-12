@@ -2,6 +2,58 @@
 import Property from "../models/Property.js";
 import Enquiry from "../models/Enquiry.js";
 import User from "../models/User.js";
+import {
+  listFallbackProperties,
+  createFallbackProperty,
+  findFallbackProperty,
+  updateFallbackProperty,
+  deleteFallbackProperty
+} from "../services/propertyFallbackStore.js";
+
+const isDatabaseConnected = () => mongoose.connection.readyState === 1;
+
+const matchesFallbackProperty = (property, filters) => {
+  const {
+    search,
+    city,
+    propertyType,
+    listingType,
+    minPrice,
+    maxPrice,
+    bedrooms,
+    status
+  } = filters;
+
+  if (status && property.status !== status) return false;
+  if (city && !property.city.toLowerCase().includes(city.toLowerCase())) return false;
+  if (propertyType && property.propertyType !== propertyType) return false;
+  if (listingType && property.listingType !== listingType) return false;
+  if (minPrice && property.price < Number(minPrice)) return false;
+  if (maxPrice && property.price > Number(maxPrice)) return false;
+  if (bedrooms && property.bedrooms < Number(bedrooms)) return false;
+  if (search) {
+    const searchable = [property.title, property.city, property.locality, property.address].join(" ").toLowerCase();
+    if (!searchable.includes(search.toLowerCase())) return false;
+  }
+  return true;
+};
+
+const getFallbackProperties = (filters) => {
+  const page = Number(filters.page || 1);
+  const limit = Number(filters.limit || 12);
+  const filtered = listFallbackProperties().filter(property => matchesFallbackProperty(property, filters));
+  const start = (page - 1) * limit;
+  return {
+    properties: filtered.slice(start, start + limit),
+    pagination: {
+      page,
+      limit,
+      total: filtered.length,
+      pages: Math.ceil(filtered.length / limit)
+    },
+    storage: "memory"
+  };
+};
 
 export const getHealth = async (req, res) => {
   const dbState = mongoose.connection.readyState;
@@ -15,6 +67,9 @@ export const getHealth = async (req, res) => {
 };
 
 export const getProperties = async (req, res) => {
+  if (!isDatabaseConnected()) {
+    return res.json(getFallbackProperties(req.query));
+  }
   try {
     const {
       search,
@@ -60,11 +115,19 @@ export const getProperties = async (req, res) => {
       pagination: { page: Number(page), limit: Number(limit), total, pages: Math.ceil(total / Number(limit)) }
     });
   } catch (error) {
+    if (error.name !== "ValidationError") {
+      return res.json(getFallbackProperties(req.query));
+    }
     res.status(500).json({ error: "Failed to fetch properties", details: error.message });
   }
 };
 
 export const getPropertyById = async (req, res) => {
+  if (!isDatabaseConnected()) {
+    const fallbackProperty = findFallbackProperty(req.params.id);
+    if (!fallbackProperty) return res.status(404).json({ error: "Property not found" });
+    return res.json(fallbackProperty);
+  }
   try {
     const property = await Property.findById(req.params.id).populate("ownerId", "name email role");
     if (!property) return res.status(404).json({ error: "Property not found" });
@@ -75,19 +138,41 @@ export const getPropertyById = async (req, res) => {
 };
 
 export const createProperty = async (req, res) => {
+  let useFallback = !isDatabaseConnected();
   try {
     let ownerId = req.user?.id || req.body.ownerId;
     if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId) || ownerId === "current") {
-      const defaultOwner = await User.findOne({ role: "owner" });
-      if (defaultOwner) {
-        ownerId = defaultOwner._id;
+      if (useFallback) {
+        ownerId = new mongoose.Types.ObjectId();
       } else {
-        throw new Error("No valid owner found to assign.");
+        try {
+          const defaultOwner = await User.findOne({ role: "owner" });
+          if (defaultOwner) {
+            ownerId = defaultOwner._id;
+          } else {
+            throw new Error("No valid owner found to assign.");
+          }
+        } catch (error) {
+          if (error.message === "No valid owner found to assign.") throw error;
+          useFallback = true;
+          ownerId = new mongoose.Types.ObjectId();
+        }
       }
     }
     const property = new Property({ ...req.body, ownerId });
-    await property.save();
-    res.status(201).json(property);
+    if (useFallback) {
+      await property.validate();
+      return res.status(201).json({ ...createFallbackProperty(property), storage: "memory" });
+    }
+    try {
+      await property.save();
+      return res.status(201).json(property);
+    } catch (error) {
+      if (error.name === "ValidationError") throw error;
+      useFallback = true;
+      await property.validate();
+      return res.status(201).json({ ...createFallbackProperty(property), storage: "memory" });
+    }
   } catch (error) {
     if (error.name === "ValidationError") {
       return res.status(400).json({ error: "Validation failed", details: error.errors });
@@ -97,6 +182,11 @@ export const createProperty = async (req, res) => {
 };
 
 export const updateProperty = async (req, res) => {
+  if (!isDatabaseConnected()) {
+    const property = updateFallbackProperty(req.params.id, req.body);
+    if (!property) return res.status(404).json({ error: "Property not found" });
+    return res.json(property);
+  }
   try {
     const property = await Property.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
     if (!property) return res.status(404).json({ error: "Property not found" });
@@ -110,6 +200,11 @@ export const updateProperty = async (req, res) => {
 };
 
 export const deleteProperty = async (req, res) => {
+  if (!isDatabaseConnected()) {
+    const property = deleteFallbackProperty(req.params.id);
+    if (!property) return res.status(404).json({ error: "Property not found" });
+    return res.json({ message: "Property deleted successfully" });
+  }
   try {
     const property = await Property.findByIdAndDelete(req.params.id);
     if (!property) return res.status(404).json({ error: "Property not found" });
@@ -189,6 +284,17 @@ export const valuation = async (req, res) => {
 };
 
 export const getEnquiries = async (req, res) => {
+  if (!isDatabaseConnected()) {
+    return res.json({
+      enquiries: [],
+      pagination: {
+        page: Number(req.query.page || 1),
+        limit: Number(req.query.limit || 20),
+        total: 0,
+        pages: 0
+      }
+    });
+  }
   try {
     const { propertyId, status, page = 1, limit = 20 } = req.query;
     const query = {};
@@ -221,6 +327,42 @@ export const createEnquiry = async (req, res) => {
 };
 
 export const getDashboardSummary = async (req, res) => {
+  if (!isDatabaseConnected()) {
+    const fallbackProperties = listFallbackProperties();
+    const totalProperties = fallbackProperties.length;
+    const approvedProperties = fallbackProperties.filter(property => property.status === "approved").length;
+    const pendingProperties = fallbackProperties.filter(property => property.status === "pending").length;
+    const flaggedProperties = fallbackProperties.filter(property => property.status === "flagged").length;
+    const summary = {
+      totalProperties,
+      approvedProperties,
+      pendingProperties,
+      flaggedProperties,
+      totalEnquiries: 0,
+      totalUsers: 0,
+      admin: {
+        totalProperties,
+        pendingApproval: pendingProperties,
+        totalUsers: 0
+      }
+    };
+
+    if (req.query.role === "owner" || req.query.role === "agent") {
+      summary.owner = {
+        listingsCount: totalProperties,
+        enquiriesReceived: 0,
+        totalViews: 0
+      };
+    } else if (req.query.role === "seeker") {
+      summary.seeker = {
+        shortlistedCount: 0,
+        enquiriesCount: 0,
+        visitsCount: 0
+      };
+    }
+
+    return res.json(summary);
+  }
   try {
     const role = req.query.role || "seeker";
     let userId = req.user?.id || req.query.userId;

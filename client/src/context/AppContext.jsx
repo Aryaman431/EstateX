@@ -3,25 +3,59 @@
 const CompareContext = createContext(null);
 
 export function CompareProvider({ children }) {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => {
+    try {
+      const stored = localStorage.getItem("estatex_compare");
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const persist = useCallback((next) => {
+    try {
+      localStorage.setItem("estatex_compare", JSON.stringify(next));
+    } catch {
+      // Comparison state remains available for this session.
+    }
+  }, []);
 
   const add = useCallback((property) => {
     setItems((prev) => {
       if (prev.some((p) => p._id === property._id)) return prev;
-      if (prev.length >= 3) return [...prev.slice(1), property];
-      return [...prev, property];
+      const next = prev.length >= 3 ? [...prev.slice(1), property] : [...prev, property];
+      persist(next);
+      return next;
     });
-  }, []);
+  }, [persist]);
 
   const remove = useCallback((id) => {
-    setItems((prev) => prev.filter((p) => p._id !== id));
-  }, []);
+    setItems((prev) => {
+      const next = prev.filter((p) => p._id !== id);
+      persist(next);
+      return next;
+    });
+  }, [persist]);
 
-  const clear = useCallback(() => setItems([]), []);
+  const toggle = useCallback((property) => {
+    setItems((prev) => {
+      const exists = prev.some((p) => p._id === property._id);
+      const next = exists
+        ? prev.filter((p) => p._id !== property._id)
+        : prev.length >= 3 ? [...prev.slice(1), property] : [...prev, property];
+      persist(next);
+      return next;
+    });
+  }, [persist]);
+
+  const clear = useCallback(() => {
+    setItems([]);
+    persist([]);
+  }, [persist]);
 
   const isInCompare = useCallback((id) => items.some((p) => p._id === id), [items]);
 
-  const value = useMemo(() => ({ items, add, remove, clear, isInCompare }), [items, add, remove, clear, isInCompare]);
+  const value = useMemo(() => ({ items, add, remove, toggle, clear, isInCompare }), [items, add, remove, toggle, clear, isInCompare]);
 
   return <CompareContext.Provider value={value}>{children}</CompareContext.Provider>;
 }

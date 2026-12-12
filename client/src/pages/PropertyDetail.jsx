@@ -12,12 +12,13 @@ import { useReducedMotion, useIntersectionObserver } from "../utils/helpers";
 import { propertyApi, enquiryApi } from "../utils/api";
 import { formatPrice, formatPricePerSqFt, calculateEMI } from "../utils/helpers";
 import { useCompare, useFavorites } from "../context/AppContext";
+import { FALLBACK_PROPERTIES } from "../data/fallbackProperties";
 
 export default function PropertyDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
-  const { add: addToCompare, isInCompare } = useCompare();
+  const { toggle: toggleCompare, isInCompare } = useCompare();
   const { toggle: toggleFavorite, isFavorite } = useFavorites();
   
   const [property, setProperty] = useState(null);
@@ -45,12 +46,18 @@ export default function PropertyDetail() {
   useEffect(() => {
     const fetchProperty = async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await propertyApi.getById(id);
         setProperty(res.data);
         if (res.data.tour360Scenes?.length) setTourRoom(0);
       } catch (err) {
-        setError(err.message);
+        const fallbackProperty = FALLBACK_PROPERTIES.find(property => property._id === id);
+        if (fallbackProperty) {
+          setProperty(fallbackProperty);
+        } else {
+          setError(err.message);
+        }
       } finally {
         setLoading(false);
       }
@@ -163,7 +170,7 @@ export default function PropertyDetail() {
             <Button variant="ghost" size="icon" onClick={() => toggleFavorite(property)} aria-label={isFavorite(property._id) ? "Remove from favorites" : "Add to favorites"}>
               <Heart className={`w-5 h-5 ${isFavorite(property._id) ? "fill-current text-red-500" : ""}`} />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => addToCompare(property)} aria-label={isInCompare(property._id) ? "Remove from compare" : "Add to compare"}>
+            <Button variant="ghost" size="icon" onClick={() => toggleCompare(property)} aria-label={isInCompare(property._id) ? "Remove from compare" : "Add to compare"}>
               <GitBranch className={`w-5 h-5 ${isInCompare(property._id) ? "text-accentBronze" : ""}`} />
             </Button>
             <Button variant="ghost" size="icon" aria-label="Share">

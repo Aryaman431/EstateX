@@ -12,114 +12,22 @@ import { Modal } from "../components/Modal";
 import { useReducedMotion, useIntersectionObserver } from "../utils/helpers";
 import { propertyApi } from "../utils/api";
 import { formatPrice } from "../utils/helpers";
+import { FALLBACK_PROPERTIES } from "../data/fallbackProperties";
+import { useCompare } from "../context/AppContext";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Goa", "Hyderabad", "Kolkata", "Pune", "Chennai", "Coimbatore"];
 const PROPERTY_TYPES = ["Villa", "Penthouse", "Apartment", "Studio"];
 const AMENITIES = ["Pool", "Gym", "Security", "Parking", "Garden", "Balcony", "Smart Home", "Concierge"];
 
-const FALLBACK_PROPERTIES = [
-  {
-    _id: "fb1",
-    title: "Surya Villa - Heritage Estate",
-    city: "Bengaluru",
-    locality: "Whitefield",
-    address: "12 Palm Grove Road, Whitefield, Bengaluru 560066",
-    price: 45000000,
-    areaSqFt: 6200,
-    bedrooms: 5,
-    bathrooms: 4,
-    propertyType: "Villa",
-    listingType: "Buy",
-    images: ["https://images.unsplash.com/photo-1600596542815-ff93c6213c6e?w=1200&q=80"],
-    status: "approved"
-  },
-  {
-    _id: "fb2",
-    title: "Narayana Greens - Gated Community",
-    city: "Bengaluru",
-    locality: "Sarjapur Road",
-    address: "45 Sarjapur Road, Bengaluru 560035",
-    price: 12000000,
-    areaSqFt: 1800,
-    bedrooms: 2,
-    bathrooms: 2,
-    propertyType: "Apartment",
-    listingType: "Buy",
-    images: ["https://images.unsplash.com/photo-1527164703542-486798d1baa5?w=1200&q=80"],
-    status: "approved"
-  },
-  {
-    _id: "fb3",
-    title: "Whitefield Tech Villa - Smart Home",
-    city: "Bengaluru",
-    locality: "Whitefield",
-    address: "101 Whitefield Cross, Bengaluru 560066",
-    price: 65000000,
-    areaSqFt: 4500,
-    bedrooms: 4,
-    bathrooms: 3,
-    propertyType: "Villa",
-    listingType: "Buy",
-    images: ["https://images.unsplash.com/photo-1600210445026-9c9d6b01037e?w=1200&q=80"],
-    status: "approved"
-  },
-  {
-    _id: "fb4",
-    title: "Koramangala 3BHK Serviced Apartment",
-    city: "Bengaluru",
-    locality: "Koramangala",
-    address: "22 8th Main Road, Koramangala, Bengaluru 560034",
-    price: 85000,
-    areaSqFt: 1500,
-    bedrooms: 3,
-    bathrooms: 2,
-    propertyType: "Apartment",
-    listingType: "Rent",
-    images: ["https://images.unsplash.com/photo-1582541407488-8d0d0e5bfb0e?w=1200&q=80"],
-    status: "approved"
-  },
-  {
-    _id: "fb5",
-    title: "Electronic City Luxury Villa",
-    city: "Bengaluru",
-    locality: "Electronic City",
-    address: "78 Outer Ring Road, Bengaluru 560100",
-    price: 95000000,
-    areaSqFt: 7200,
-    bedrooms: 5,
-    bathrooms: 5,
-    propertyType: "Villa",
-    listingType: "Buy",
-    images: ["https://images.unsplash.com/photo-1600601841120-3a93630461de?w=1200&q=80"],
-    status: "approved"
-  },
-  {
-    _id: "fb6",
-    title: "Azure Penthouse - Sky Residence",
-    city: "Mumbai",
-    locality: "Bandra West",
-    address: "45 Mount Mary Road, Bandra West, Mumbai 400050",
-    price: 85000000,
-    areaSqFt: 4800,
-    bedrooms: 4,
-    bathrooms: 3,
-    propertyType: "Penthouse",
-    listingType: "Buy",
-    images: ["https://images.unsplash.com/photo-1600607687644-aac4c3eac7f4?w=1200&q=80"],
-    status: "approved"
-  }
-];
-
 export default function Discover() {
   const reduceMotion = useReducedMotion();
+  const { items: selectedForCompare, toggle: toggleCompare, isInCompare, clear: clearCompare } = useCompare();
   const [searchParams, setSearchParams] = useSearchParams();
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedForCompare, setSelectedForCompare] = useState([]);
-  const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState("grid");
   const [mapCenter, setMapCenter] = useState({ lat: 12.9716, lng: 77.5946 });
 
@@ -149,7 +57,7 @@ export default function Discover() {
     } catch (error) {
       console.warn("API offline, falling back to mock properties:", error.message);
       // Fallback filter
-      let filtered = FALLBACK_PROPERTIES;
+      let filtered = FALLBACK_PROPERTIES.filter(property => property.status === "approved");
       if (filters.city) filtered = filtered.filter(p => p.city.toLowerCase().includes(filters.city.toLowerCase()));
       if (filters.propertyType) filtered = filtered.filter(p => p.propertyType === filters.propertyType);
       if (filters.listingType) filtered = filtered.filter(p => p.listingType === filters.listingType);
@@ -189,17 +97,6 @@ export default function Discover() {
   };
 
   const hasActiveFilters = Object.values(filters).some(v => Array.isArray(v) ? v.length > 0 : v !== "");
-
-  const toggleCompare = (property) => {
-    setSelectedForCompare(prev => {
-      const exists = prev.some(p => p._id === property._id);
-      if (exists) return prev.filter(p => p._id !== property._id);
-      if (prev.length >= 3) return [...prev.slice(1), property];
-      return [...prev, property];
-    });
-  };
-
-  const isInCompare = (id) => selectedForCompare.some(p => p._id === id);
 
   const renderPagination = () => {
     if (total <= 12 || loading) return null;
@@ -337,8 +234,8 @@ export default function Discover() {
       <Footer />
       
       <Modal
-        isOpen={compareModalOpen || selectedForCompare.length > 0}
-        onClose={() => { setCompareModalOpen(false); setSelectedForCompare([]); }}
+        isOpen={selectedForCompare.length > 0}
+        onClose={clearCompare}
         title="Compare Properties"
         size="xl"
       >
@@ -385,7 +282,7 @@ export default function Discover() {
           </div>
         )}
         <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-border">
-          <Button variant="outline" onClick={() => { setCompareModalOpen(false); setSelectedForCompare([]); }}>Close</Button>
+          <Button variant="outline" onClick={clearCompare}>Close</Button>
           {selectedForCompare.length > 1 && (
             <Link to="/compare"><Button variant="bronze">View Full Comparison \u2192</Button></Link>
           )}

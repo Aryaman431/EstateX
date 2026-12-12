@@ -11,8 +11,8 @@ import { PropertyCard } from "../components/Card";
 import { useReducedMotion } from "../utils/helpers";
 import { propertyApi, enquiryApi, dashboardApi } from "../utils/api";
 import { formatPrice } from "../utils/helpers";
+import { FALLBACK_PROPERTIES } from "../data/fallbackProperties";
 
-const FALLBACK_PROPERTIES=[];
 const FALLBACK_ENQUIRIES=[];
 const ROLES = [
   { id: "seeker", label: "Seeker", icon: Home, desc: "Browse, shortlist, compare, schedule visits", color: "bg-blue-100 text-blue-700" },
@@ -26,6 +26,13 @@ function initialForm() {
     propertyType: "Apartment", listingType: "Buy", price: 0, areaSqFt: 0, bedrooms: 0, bathrooms: 0, floor: 0,
     amenities: "", images: "", tour360Scenes: "", status: "pending", ownerId: ""
   };
+}
+
+function mergeAdminProperties(apiProperties = []) {
+  return [
+    ...apiProperties,
+    ...FALLBACK_PROPERTIES.filter(fallback => !apiProperties.some(property => property._id === fallback._id))
+  ];
 }
 
 function updateField(setForm, field, transform = v => v) {
@@ -67,7 +74,7 @@ export default function Dashboard() {
           setMyEnquiries(enquiriesRes.data.enquiries);
         } else if (role === "admin") {
           const propsRes = await propertyApi.getAll({ limit: 100 });
-          setAllProperties(propsRes.data.properties);
+          setAllProperties(mergeAdminProperties(propsRes.data.properties));
           const enquiriesRes = await enquiryApi.getAll({ limit: 100 });
           setAllEnquiries(enquiriesRes.data.enquiries);
         }
@@ -122,7 +129,7 @@ export default function Dashboard() {
     try {
       await propertyApi.update(propertyId, { status: newStatus });
       const propsRes = await propertyApi.getAll({ limit: 100 });
-      setAllProperties(propsRes.data.properties);
+      setAllProperties(mergeAdminProperties(propsRes.data.properties));
       setModerateModal(null);
       setFeedback({ type: "success", message: `Listing ${newStatus === "approved" ? "approved" : "flagged"} successfully.` });
     } catch (err) {
@@ -132,10 +139,10 @@ export default function Dashboard() {
 
   const handleDelete = async (propertyId) => {
     try {
-      await propertyApi.remove(propertyId);
+      await propertyApi.delete(propertyId);
       if (role === "admin") {
         const propsRes = await propertyApi.getAll({ limit: 100 });
-        setAllProperties(propsRes.data.properties);
+        setAllProperties(mergeAdminProperties(propsRes.data.properties));
       } else {
         const propsRes = await propertyApi.getAll({ ownerId: "current", limit: 50 });
         setMyProperties(propsRes.data.properties);
