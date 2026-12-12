@@ -12,6 +12,8 @@ import { useReducedMotion } from "../utils/helpers";
 import { propertyApi, enquiryApi, dashboardApi } from "../utils/api";
 import { formatPrice } from "../utils/helpers";
 
+const FALLBACK_PROPERTIES=[];
+const FALLBACK_ENQUIRIES=[];
 const ROLES = [
   { id: "seeker", label: "Seeker", icon: Home, desc: "Browse, shortlist, compare, schedule visits", color: "bg-blue-100 text-blue-700" },
   { id: "owner", label: "Owner / Agent", icon: Layers, desc: "Create listings, manage enquiries, track visits", color: "bg-amber-100 text-amber-700" },
@@ -69,8 +71,11 @@ export default function Dashboard() {
           setAllEnquiries(enquiriesRes.data.enquiries);
         }
       } catch (e) {
-        console.error("Failed to fetch dashboard data:", e);
-      } finally {
+  console.error("Failed to fetch dashboard data:", e);
+  setSummary({ totalProperties: 0, approvedProperties: 0, pendingProperties: 0, flaggedProperties: 0, totalEnquiries: 0, totalUsers: 0 });
+  if (role === "owner" || role === "agent") { setMyProperties(FALLBACK_PROPERTIES); setMyEnquiries(FALLBACK_ENQUIRIES); }
+  else if (role === "admin") { setAllProperties(FALLBACK_PROPERTIES); setAllEnquiries(FALLBACK_ENQUIRIES); }
+} finally {
         setLoading(false);
       }
     };

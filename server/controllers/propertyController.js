@@ -24,12 +24,12 @@ export const getProperties = async (req, res) => {
       minPrice,
       maxPrice,
       bedrooms,
-      status = "approved",
+
       page = 1,
       limit = 12
     } = req.query;
 
-    const query = { status };
+    const query = {};    if (status) query.status = status;
     if (search) {
       query.$or = [
         { title: { $regex: search, $options: "i" } },
