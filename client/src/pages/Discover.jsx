@@ -2,7 +2,7 @@ import PropertyMap from "../components/PropertyMap";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Filter, X, MapPin, ChevronLeft, ChevronRight, Grid, Map, GitBranch } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { Button } from "../components/Button";
@@ -212,7 +212,7 @@ export default function Discover() {
                             >
                               <PropertyCard
                                 property={prop}
-                                onClick={() => window.location.href = `/property/${prop._id}`}
+                                onClick={() => navigate(`/property/${prop._id}`)}
                                 compareAction={toggleCompare}
                                 isInCompare={isInCompare(prop._id)}
                               />
