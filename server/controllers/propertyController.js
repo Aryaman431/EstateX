@@ -174,10 +174,7 @@ export const createProperty = async (req, res) => {
       return res.status(201).json({ ...createFallbackProperty(property), storage: "memory" });
     }
   } catch (error) {
-    if (error.name === "ValidationError") {
-      return res.status(400).json({ error: "Validation failed", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to create property", details: error.message });
+    throw error;
   }
 };
 

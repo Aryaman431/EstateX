@@ -2,10 +2,13 @@
 import { body, param, query } from "express-validator";
 import * as propertyController from "../controllers/propertyController.js";
 import { validate } from "../middleware/validate.js";
+import propertyRoutes from "./propertyRoutes.js";
 
 const router = Router();
 
 router.get("/health", propertyController.getHealth);
+
+router.use("/properties", propertyRoutes);
 
 router.get("/properties", [
   query("page").optional().isInt({ min: 1 }),
@@ -19,23 +22,6 @@ router.get("/properties", [
 router.get("/properties/:id", [
   param("id").isMongoId()
 ], validate, propertyController.getPropertyById);
-
-router.post("/properties", [
-  body("title").trim().notEmpty(),
-  body("city").trim().notEmpty(),
-  body("locality").trim().notEmpty(),
-  body("address").trim().notEmpty(),
-  body("coordinates.lat").isFloat({ min: -90, max: 90 }),
-  body("coordinates.lng").isFloat({ min: -180, max: 180 }),
-  body("propertyType").isIn(["Villa", "Penthouse", "Apartment", "Studio"]),
-  body("listingType").isIn(["Buy", "Rent"]),
-  body("price").isFloat({ min: 0 }),
-  body("areaSqFt").isFloat({ min: 0 }),
-  body("bedrooms").isInt({ min: 0 }),
-  body("bathrooms").isInt({ min: 0 }),
-  body("status").optional().isIn(["pending", "approved", "flagged"]),
-  body("ownerId").optional({ values: "falsy" }).isMongoId()
-], validate, propertyController.createProperty);
 
 router.patch("/properties/:id", [
   param("id").isMongoId(),

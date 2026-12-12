@@ -101,15 +101,22 @@ export default function Dashboard() {
     setFeedback(null);
     try {
       const data = {
-        ...propertyForm,
+        title: propertyForm.title,
+        city: propertyForm.city,
+        locality: propertyForm.locality,
+        address: propertyForm.address,
         coordinates: { lat: Number(propertyForm.coordinates.lat), lng: Number(propertyForm.coordinates.lng) },
+        propertyType: propertyForm.propertyType,
+        listingType: propertyForm.listingType,
         price: Number(propertyForm.price),
         areaSqFt: Number(propertyForm.areaSqFt),
         bedrooms: Number(propertyForm.bedrooms),
         bathrooms: Number(propertyForm.bathrooms),
         floor: Number(propertyForm.floor),
         amenities: propertyForm.amenities.split(",").map(a => a.trim()).filter(Boolean),
-        images: propertyForm.images.split(",").map(a => a.trim()).filter(Boolean)
+        images: propertyForm.images.split(",").map(a => a.trim()).filter(Boolean),
+        status: propertyForm.status || "approved",
+        ownerId: propertyForm.ownerId || undefined
       };
       if (editingProperty) {
         await propertyApi.update(editingProperty._id, data);
@@ -124,7 +131,8 @@ export default function Dashboard() {
       const refreshed = propsRes?.data?.properties;
       setMyProperties(Array.isArray(refreshed) ? refreshed : []);
     } catch (err) {
-      setFeedback({ type: "error", message: err.message || "Failed to save listing." });
+      const backendError = err.response?.data?.error || err.message || "Failed to save listing.";
+      setFeedback({ type: "error", message: backendError });
     } finally {
       setSaving(false);
     }
