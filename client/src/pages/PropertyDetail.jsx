@@ -243,6 +243,10 @@ export default function PropertyDetail() {
                               transform: `rotateY(${tourYaw}deg) rotateX(${-tourPitch}deg)`,
                               transition: isDragging ? "none" : "transform 0.1s ease-out"
                             }}
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.src = "https://images.unsplash.com/photo-1600596542815-ff93c6213c6e?w=800&q=80";
+                            }}
                           />
                           {currentScene.hotspots?.map((hotspot, i) => (
                             <motion.button

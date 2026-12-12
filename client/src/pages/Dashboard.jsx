@@ -263,7 +263,7 @@ export default function Dashboard() {
                           <div key={prop._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-surface flex-shrink-0 overflow-hidden">
                               {prop.images?.[0] ? (
-                                <img src={prop.images[0]} alt={prop.title} className="w-full h-full object-cover" />
+                                <img src={prop.images[0]} alt={prop.title} className="w-full h-full object-cover" onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1600596542815-ff93c6213c6e?w=800&q=80" }} />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center text-textMuted"><Building className="w-8 h-8" /></div>
                               )}
@@ -321,7 +321,7 @@ export default function Dashboard() {
                             <div key={prop._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                               <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-surface flex-shrink-0 overflow-hidden">
                                 {prop.images?.[0] ? (
-                                  <img src={prop.images[0]} alt={prop.title} className="w-full h-full object-cover" />
+<img src={prop.images[0]} alt={prop.title} className="w-full h-full object-cover" onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1600596542815-ff93c6213c6e?w=800&q=80" }} />
                                 ) : (
                                   <div className="w-full h-full flex items-center justify-center text-textMuted"><Building className="w-8 h-8" /></div>
                                 )}
