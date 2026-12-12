@@ -29,9 +29,10 @@ function initialForm() {
 }
 
 function mergeAdminProperties(apiProperties = []) {
+  const list = Array.isArray(apiProperties) ? apiProperties : [];
   return [
-    ...apiProperties,
-    ...FALLBACK_PROPERTIES.filter(fallback => !apiProperties.some(property => property._id === fallback._id))
+    ...list,
+    ...FALLBACK_PROPERTIES.filter(fallback => !list.some(property => property._id === fallback._id))
   ];
 }
 
@@ -66,23 +67,27 @@ export default function Dashboard() {
       setLoading(true);
       try {
         const res = await dashboardApi.getSummary(role);
-        setSummary(res.data);
+        setSummary(res?.data || {});
         if (role === "owner" || role === "agent") {
           const propsRes = await propertyApi.getAll({ ownerId: "current", limit: 50 });
-          setMyProperties(propsRes.data.properties);
+          const props = propsRes?.data?.properties;
+          setMyProperties(Array.isArray(props) ? props : []);
           const enquiriesRes = await enquiryApi.getAll({ limit: 50 });
-          setMyEnquiries(enquiriesRes.data.enquiries);
+          const enqs = enquiriesRes?.data?.enquiries;
+          setMyEnquiries(Array.isArray(enqs) ? enqs : []);
         } else if (role === "admin") {
           const propsRes = await propertyApi.getAll({ limit: 100 });
-          setAllProperties(mergeAdminProperties(propsRes.data.properties));
+          const props = propsRes?.data?.properties;
+          setAllProperties(mergeAdminProperties(Array.isArray(props) ? props : []));
           const enquiriesRes = await enquiryApi.getAll({ limit: 100 });
-          setAllEnquiries(enquiriesRes.data.enquiries);
+          const enqs = enquiriesRes?.data?.enquiries;
+          setAllEnquiries(Array.isArray(enqs) ? enqs : []);
         }
       } catch (e) {
   console.error("Failed to fetch dashboard data:", e);
   setSummary({ totalProperties: 0, approvedProperties: 0, pendingProperties: 0, flaggedProperties: 0, totalEnquiries: 0, totalUsers: 0 });
-  if (role === "owner" || role === "agent") { setMyProperties(FALLBACK_PROPERTIES); setMyEnquiries(FALLBACK_ENQUIRIES); }
-  else if (role === "admin") { setAllProperties(FALLBACK_PROPERTIES); setAllEnquiries(FALLBACK_ENQUIRIES); }
+  if (role === "owner" || role === "agent") { setMyProperties(Array.isArray(FALLBACK_PROPERTIES) ? FALLBACK_PROPERTIES : []); setMyEnquiries(Array.isArray(FALLBACK_ENQUIRIES) ? FALLBACK_ENQUIRIES : []); }
+  else if (role === "admin") { setAllProperties(Array.isArray(FALLBACK_PROPERTIES) ? FALLBACK_PROPERTIES : []); setAllEnquiries(Array.isArray(FALLBACK_ENQUIRIES) ? FALLBACK_ENQUIRIES : []); }
 } finally {
         setLoading(false);
       }
@@ -116,7 +121,8 @@ export default function Dashboard() {
       resetForm();
       setFeedback({ type: "success", message: editingProperty ? "Listing updated successfully." : "Listing created successfully." });
       const propsRes = await propertyApi.getAll({ ownerId: "current", limit: 50 });
-      setMyProperties(propsRes.data.properties);
+      const refreshed = propsRes?.data?.properties;
+      setMyProperties(Array.isArray(refreshed) ? refreshed : []);
     } catch (err) {
       setFeedback({ type: "error", message: err.message || "Failed to save listing." });
     } finally {
@@ -129,7 +135,8 @@ export default function Dashboard() {
     try {
       await propertyApi.update(propertyId, { status: newStatus });
       const propsRes = await propertyApi.getAll({ limit: 100 });
-      setAllProperties(mergeAdminProperties(propsRes.data.properties));
+      const moderated = propsRes?.data?.properties;
+      setAllProperties(mergeAdminProperties(Array.isArray(moderated) ? moderated : []));
       setModerateModal(null);
       setFeedback({ type: "success", message: `Listing ${newStatus === "approved" ? "approved" : "flagged"} successfully.` });
     } catch (err) {
@@ -142,10 +149,12 @@ export default function Dashboard() {
       await propertyApi.delete(propertyId);
       if (role === "admin") {
         const propsRes = await propertyApi.getAll({ limit: 100 });
-        setAllProperties(mergeAdminProperties(propsRes.data.properties));
+        const deleted = propsRes?.data?.properties;
+        setAllProperties(mergeAdminProperties(Array.isArray(deleted) ? deleted : []));
       } else {
         const propsRes = await propertyApi.getAll({ ownerId: "current", limit: 50 });
-        setMyProperties(propsRes.data.properties);
+        const deleted = propsRes?.data?.properties;
+        setMyProperties(Array.isArray(deleted) ? deleted : []);
       }
       setDeleteConfirm(null);
     } catch (err) {
@@ -172,7 +181,11 @@ export default function Dashboard() {
     setPropertyModal(true);
   };
 
-  const formatDate = (d) => new Date(d).toLocaleDateString("en-IN", { day: "short", month: "short", year: "numeric" });
+  const formatDate = (d) => {
+    const date = new Date(d);
+    if (Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleDateString("en-IN", { day: "short", month: "short", year: "numeric" });
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -219,25 +232,25 @@ export default function Dashboard() {
                   </div>
                 )}
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
-                  {role === "seeker" && summary.seeker && (
+                  {role === "seeker" && summary?.seeker && (
                     <>
-                      <StatCard icon={Heart} label="Shortlisted" value={summary.seeker.shortlistedCount} color="text-blue-500" />
-                      <StatCard icon={Mail} label="Enquiries Sent" value={summary.seeker.enquiriesCount} color="text-green-500" />
-                      <StatCard icon={Clock} label="Visits Scheduled" value={summary.seeker.visitsCount} color="text-amber-500" />
+                      <StatCard icon={Heart} label="Shortlisted" value={summary.seeker?.shortlistedCount ?? 0} color="text-blue-500" />
+                      <StatCard icon={Mail} label="Enquiries Sent" value={summary.seeker?.enquiriesCount ?? 0} color="text-green-500" />
+                      <StatCard icon={Clock} label="Visits Scheduled" value={summary.seeker?.visitsCount ?? 0} color="text-amber-500" />
                     </>
                   )}
-                  {(role === "owner" || role === "agent") && summary.owner && (
+                  {(role === "owner" || role === "agent") && summary?.owner && (
                     <>
-                      <StatCard icon={Layers} label="My Listings" value={summary.owner.listingsCount} color="text-blue-500" />
-                      <StatCard icon={Mail} label="Enquiries Received" value={summary.owner.enquiriesReceived} color="text-green-500" />
-                      <StatCard icon={Eye} label="Total Views" value={summary.owner.totalViews} color="text-amber-500" />
+                      <StatCard icon={Layers} label="My Listings" value={summary.owner?.listingsCount ?? 0} color="text-blue-500" />
+                      <StatCard icon={Mail} label="Enquiries Received" value={summary.owner?.enquiriesReceived ?? 0} color="text-green-500" />
+                      <StatCard icon={Eye} label="Total Views" value={summary.owner?.totalViews ?? 0} color="text-amber-500" />
                     </>
                   )}
-                  {role === "admin" && summary.admin && (
+                  {role === "admin" && summary?.admin && (
                     <>
-                      <StatCard icon={Building} label="Total Properties" value={summary.admin.totalProperties} color="text-blue-500" />
-                      <StatCard icon={Flag} label="Pending Review" value={summary.admin.pendingApproval} color="text-amber-500" />
-                      <StatCard icon={Users} label="Total Users" value={summary.admin.totalUsers} color="text-green-500" />
+                      <StatCard icon={Building} label="Total Properties" value={summary.admin?.totalProperties ?? 0} color="text-blue-500" />
+                      <StatCard icon={Flag} label="Pending Review" value={summary.admin?.pendingApproval ?? 0} color="text-amber-500" />
+                      <StatCard icon={Users} label="Total Users" value={summary.admin?.totalUsers ?? 0} color="text-green-500" />
                     </>
                   )}
                 </div>
