@@ -159,7 +159,7 @@ export const createProperty = async (req, res) => {
         }
       }
     }
-    const property = new Property({ ...req.body, ownerId });
+    const property = new Property({ ...req.body, ownerId, status: req.body.status || "approved" });
     if (useFallback) {
       await property.validate();
       return res.status(201).json({ ...createFallbackProperty(property), storage: "memory" });

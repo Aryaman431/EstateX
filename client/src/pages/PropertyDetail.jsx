@@ -52,7 +52,7 @@ export default function PropertyDetail() {
         setProperty(res.data);
         if (res.data.tour360Scenes?.length) setTourRoom(0);
       } catch (err) {
-        const fallbackProperty = FALLBACK_PROPERTIES.find(property => property._id === id);
+        const fromList = await propertyApi.getAll({limit:100}).then(r=>r.data.properties?.find(p=>p._id===id||p.id===id));const fallbackProperty = fromList || FALLBACK_PROPERTIES.find(property => property._id === id);
         if (fallbackProperty) {
           setProperty(fallbackProperty);
         } else {
