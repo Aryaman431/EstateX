@@ -76,20 +76,15 @@ export const getPropertyById = async (req, res) => {
 export const createProperty = async (req, res) => {
   try {
     let ownerId = req.user?.id || req.body.ownerId;
-    if (!ownerId || ownerId === "" || ownerId === "current") {
+    if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId) || ownerId === "current") {
       const defaultOwner = await User.findOne({ role: "owner" });
-      if (defaultOwner) ownerId = defaultOwner._id;
+      if (defaultOwner) {
+        ownerId = defaultOwner._id;
+      } else {
+        throw new Error("No valid owner found to assign.");
+      }
     }
     const property = new Property({ ...req.body, ownerId });
-    await property.save();
-    res.status(201).json(property);
-  } catch (error) {
-    if (error.name === "ValidationError") {
-      return res.status(400).json({ error: "Validation failed", details: error.errors });
-    }
-    res.status(500).json({ error: "Failed to create property", details: error.message });
-  }
-};);
     await property.save();
     res.status(201).json(property);
   } catch (error) {
@@ -227,26 +222,49 @@ export const createEnquiry = async (req, res) => {
 export const getDashboardSummary = async (req, res) => {
   try {
     const role = req.query.role || "seeker";
-    const userId = req.user?.id || req.query.userId;
+    let userId = req.user?.id || req.query.userId;
+    if (userId && !mongoose.Types.ObjectId.isValid(userId)) {
+      userId = null;
+    }
     
     const [totalProperties, approvedProperties, pendingProperties, flaggedProperties, totalEnquiries, totalUsers] = await Promise.all([
-      Property.countDocuments(),
-      Property.countDocuments({ status: "approved" }),
-      Property.countDocuments({ status: "pending" }),
-      Property.countDocuments({ status: "flagged" }),
-      Enquiry.countDocuments(),
-      User.countDocuments()
+      Property.countDocuments().catch(() => 0),
+      Property.countDocuments({ status: "approved" }).catch(() => 0),
+      Property.countDocuments({ status: "pending" }).catch(() => 0),
+      Property.countDocuments({ status: "flagged" }).catch(() => 0),
+      Enquiry.countDocuments().catch(() => 0),
+      User.countDocuments().catch(() => 0)
     ]);
 
     let summary = { totalProperties, approvedProperties, pendingProperties, flaggedProperties, totalEnquiries, totalUsers };
 
     if (role === "owner" || role === "agent") {
-      const myProperties = userId ? await Property.countDocuments({ ownerId: userId }) : 0;
-      const myEnquiries = userId ? await Enquiry.countDocuments({ propertyId: { $in: await Property.find({ ownerId: userId }).distinct("_id") } }) : 0;
+      let myProperties = 0;
+      let myEnquiries = 0;
+      if (userId) {
+        try {
+          myProperties = await Property.countDocuments({ ownerId: userId });
+          const myPropIds = await Property.find({ ownerId: userId }).distinct("_id");
+          myEnquiries = await Enquiry.countDocuments({ propertyId: { $in: myPropIds } });
+        } catch (e) {
+          // fallback safely
+        }
+      }
       summary = { ...summary, myProperties, myEnquiries };
     } else if (role === "seeker") {
-      const savedCount = userId ? (await User.findById(userId))?.savedProperties?.length || 0 : 0;
-      const myEnquiries = userId ? await Enquiry.countDocuments({ senderEmail: (await User.findById(userId))?.email || "" }) : 0;
+      let savedCount = 0;
+      let myEnquiries = 0;
+      if (userId) {
+        try {
+          const userDoc = await User.findById(userId);
+          savedCount = userDoc?.savedProperties?.length || 0;
+          if (userDoc?.email) {
+            myEnquiries = await Enquiry.countDocuments({ senderEmail: userDoc.email });
+          }
+        } catch (e) {
+          // fallback safely
+        }
+      }
       summary = { ...summary, savedProperties: savedCount, myEnquiries };
     }
 

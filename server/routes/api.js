@@ -32,7 +32,7 @@ router.post("/properties", [
   body("areaSqFt").isFloat({ min: 0 }),
   body("bedrooms").isInt({ min: 0 }),
   body("bathrooms").isInt({ min: 0 }),
-  body("ownerId").isMongoId()
+  body("ownerId").optional().isMongoId()
 ], validate, propertyController.createProperty);
 
 router.patch("/properties/:id", [
