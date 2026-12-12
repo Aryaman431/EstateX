@@ -23,6 +23,7 @@ export default function Discover() {
   const reduceMotion = useReducedMotion();
   const { items: selectedForCompare, toggle: toggleCompare, isInCompare, clear: clearCompare } = useCompare();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
@@ -212,7 +213,7 @@ export default function Discover() {
                             >
                               <PropertyCard
                                 property={prop}
-                                onClick={() => navigate(`/property/${prop._id}`)}
+                                onClick={() => navigate(`/property/${prop._id || prop.id}`)}
                                 compareAction={toggleCompare}
                                 isInCompare={isInCompare(prop._id)}
                               />
