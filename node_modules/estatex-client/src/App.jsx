@@ -7,7 +7,6 @@ import PropertyDetail from "./pages/PropertyDetail";
 import Compare from "./pages/Compare";
 import Valuation from "./pages/Valuation";
 import Dashboard from "./pages/Dashboard";
-import AboutExpo from "./pages/AboutExpo";
 
 function App() {
   return (
@@ -21,7 +20,6 @@ function App() {
             <Route path="/compare" element={<Compare />} />
             <Route path="/valuation" element={<Valuation />} />
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/about-expo" element={<AboutExpo />} />
           </Routes>
           <Cursor />
         </div>

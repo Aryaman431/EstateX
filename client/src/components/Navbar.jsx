@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Home, Search, GitBranch, Calculator, Shield, Menu, X, Heart, User, Sparkles } from "lucide-react";
 import { Button } from "./Button";
@@ -21,7 +21,6 @@ export function Navbar() {
     { name: "Compare", path: "/compare", icon: GitBranch },
     { name: "Valuation", path: "/valuation", icon: Calculator },
     { name: "Dashboard", path: "/dashboard", icon: Shield },
-    { name: "About Expo", path: "/about-expo", icon: Sparkles }
   ];
 
   return (
@@ -115,3 +114,4 @@ export function Navbar() {
     </header>
   );
 }
+

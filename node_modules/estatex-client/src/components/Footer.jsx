@@ -42,7 +42,6 @@ export const Footer = () => (
         <div>
           <h4 className="font-medium text-textPrimary mb-4">Resources</h4>
           <ul className="space-y-2 text-textSecondary">
-            <li><Link to="/about-expo" className="hover:text-accentBronze transition-colors">About Expo</Link></li>
             <li><a href="#" className="hover:text-accentBronze transition-colors">API Documentation</a></li>
             <li><a href="#" className="hover:text-accentBronze transition-colors">Help Center</a></li>
             <li><a href="#" className="hover:text-accentBronze transition-colors">Blog</a></li>
@@ -77,3 +76,4 @@ export const Footer = () => (
     </div>
   </footer>
 );
+
