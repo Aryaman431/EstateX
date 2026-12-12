@@ -232,29 +232,29 @@ export default function Compare() {
                 <div className="card p-4 text-center">
                   <div className="text-textMuted text-sm">Best Value (Price/sq.ft.)</div>
                   <div className="font-display text-lg font-medium text-accentBronze mt-1">
-                    {items.reduce((best, p) => {
-                      const psf = (valuationData[p._id]?.estimatedPricePerSqFt || (p.price / p.areaSqFt));
-                      const bestPsf = (valuationData[best._id]?.estimatedPricePerSqFt || (best.price / best.areaSqFt));
+                    {items.length > 0 ? items.reduce((best, p) => {
+                      const psf = (valuationData[p._id]?.estimatedPricePerSqFt || (p.areaSqFt ? p.price / p.areaSqFt : 0));
+                      const bestPsf = (valuationData[best._id]?.estimatedPricePerSqFt || (best.areaSqFt ? best.price / best.areaSqFt : 0));
                       return psf < bestPsf ? p : best;
-                    }).title}
+                    }).title : "—"}
                   </div>
                 </div>
                 <div className="card p-4 text-center">
                   <div className="text-textMuted text-sm">Lowest EMI</div>
                   <div className="font-display text-lg font-medium text-accentBronze mt-1">
-                    {items.reduce((best, p) => getEMI(p) < getEMI(best) ? p : best).title}
+                    {items.length > 0 ? items.reduce((best, p) => getEMI(p) < getEMI(best) ? p : best).title : "—"}
                   </div>
                 </div>
                 <div className="card p-4 text-center">
                   <div className="text-textMuted text-sm">Largest Area</div>
                   <div className="font-display text-lg font-medium text-accentBronze mt-1">
-                    {items.reduce((best, p) => p.areaSqFt > best.areaSqFt ? p : best).title}
+                    {items.length > 0 ? items.reduce((best, p) => p.areaSqFt > best.areaSqFt ? p : best).title : "—"}
                   </div>
                 </div>
                 <div className="card p-4 text-center">
                   <div className="text-textMuted text-sm">Highest Valuation</div>
                   <div className="font-display text-lg font-medium text-accentBronze mt-1">
-                    {items.reduce((best, p) => (valuationData[p._id]?.estimatedPrice || p.price) > (valuationData[best._id]?.estimatedPrice || best.price) ? p : best).title}
+                    {items.length > 0 ? items.reduce((best, p) => (valuationData[p._id]?.estimatedPrice || p.price) > (valuationData[best._id]?.estimatedPrice || best.price) ? p : best).title : "—"}
                   </div>
                 </div>
               </motion.div>
@@ -299,9 +299,9 @@ export default function Compare() {
       case "price":
         return <span className="font-mono font-medium text-textPrimary">{formatPrice(prop.price, prop.listingType)}</span>;
       case "pricePerSqFt":
-        return <span className="font-mono font-medium text-textPrimary">₹{(val?.estimatedPricePerSqFt || prop.price / prop.areaSqFt).toFixed(0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}/sq.ft.</span>;
+        return <span className="font-mono font-medium text-textPrimary">₹{(val?.estimatedPricePerSqFt || (prop.areaSqFt ? prop.price / prop.areaSqFt : 0)).toFixed(0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}/sq.ft.</span>;
       case "area":
-        return <span className="font-mono font-medium text-textPrimary">{prop.areaSqFt.toLocaleString()} sq.ft.</span>;
+        return <span className="font-mono font-medium text-textPrimary">{(prop.areaSqFt || 0).toLocaleString()} sq.ft.</span>;
       case "beds":
         return <span className="font-mono font-medium text-textPrimary">{prop.bedrooms} Beds</span>;
       case "baths":

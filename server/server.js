@@ -9,19 +9,39 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
+const envOrigins = [process.env.CLIENT_URL, process.env.ALLOWED_ORIGINS]
+  .filter(Boolean)
+  .join(",")
   .split(",")
   .map(origin => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
+const allowedOrigins = new Set([
+  "https://xestate.vercel.app",
+  "http://localhost:5173",
+  "http://localhost:3000",
+  ...envOrigins
+]);
+
 app.use(cors({
   origin(origin, callback) {
-    const normalizedOrigin = origin?.replace(/\/+$/, "");
-    if (!normalizedOrigin || allowedOrigins.includes(normalizedOrigin)) {
+    if (!origin) {
       callback(null, true);
       return;
     }
-    callback(new Error(`Origin not allowed by CORS: ${origin}`));
+    if (allowedOrigins.has(origin.replace(/\/+$/, ""))) {
+      callback(null, true);
+      return;
+    }
+    try {
+      if (new URL(origin).hostname.endsWith(".vercel.app")) {
+        callback(null, true);
+        return;
+      }
+    } catch {
+      // malformed origin — fall through to denial
+    }
+    callback(null, false);
   },
   credentials: true
 }));

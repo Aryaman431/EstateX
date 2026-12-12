@@ -49,8 +49,18 @@ export default function PropertyDetail() {
       setError(null);
       try {
         const res = await propertyApi.getById(id);
-        setProperty(res.data);
-        if (res.data.tour360Scenes?.length) setTourRoom(0);
+        if (res.data && (res.data._id || res.data.id || res.data.title)) {
+          setProperty(res.data);
+          if (res.data.tour360Scenes?.length) setTourRoom(0);
+        } else {
+          const fromList = await propertyApi.getAll({limit:100}).then(r=>r.data.properties?.find(p=>p._id===id||p.id===id));
+          const fallbackProperty = fromList || FALLBACK_PROPERTIES.find(property => property._id === id);
+          if (fallbackProperty) {
+            setProperty(fallbackProperty);
+          } else {
+            setError("Property not found");
+          }
+        }
       } catch (err) {
         const fromList = await propertyApi.getAll({limit:100}).then(r=>r.data.properties?.find(p=>p._id===id||p.id===id));const fallbackProperty = fromList || FALLBACK_PROPERTIES.find(property => property._id === id);
         if (fallbackProperty) {
@@ -121,13 +131,17 @@ export default function PropertyDetail() {
     </div>
   );
 
-  if (error) return (
+  const notFoundScreen = (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 pt-16"><div className="section-container py-20 text-center"><h1 className="heading-section mb-4">Property Not Found</h1><p className="text-textSecondary mb-6">{error}</p><Link to="/discover"><Button variant="bronze"><ChevronLeft className="w-4 h-4" /> Back to Discover</Button></Link></div></main>
+      <main className="flex-1 pt-16"><div className="section-container py-20 text-center"><h1 className="heading-section mb-4">Property Not Found</h1><p className="text-textSecondary mb-6">{error || "Property not found"}</p><Link to="/discover"><Button variant="bronze"><ChevronLeft className="w-4 h-4" /> Back to Discover</Button></Link></div></main>
       <Footer />
     </div>
   );
+
+  if (error) return notFoundScreen;
+
+  if (!property) return notFoundScreen;
 
   const pricePerSqFt = property.areaSqFt ? Math.round(property.price / property.areaSqFt) : 0;
   const currentScene = property.tour360Scenes?.[tourRoom];
@@ -206,7 +220,7 @@ export default function PropertyDetail() {
                     <div className="text-sm text-textMuted">Per Sq. Ft.</div>
                   </div>
                   <div className="text-center border-l border-border">
-                    <div className="font-display text-2xl font-medium text-textPrimary">{property.areaSqFt.toLocaleString()}</div>
+                    <div className="font-display text-2xl font-medium text-textPrimary">{(property.areaSqFt || 0).toLocaleString()}</div>
                     <div className="text-sm text-textMuted">Sq. Ft.</div>
                   </div>
                   <div className="text-center border-l border-border">
@@ -353,7 +367,7 @@ export default function PropertyDetail() {
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center gap-2 text-textSecondary"><Bed className="w-4 h-4" /><span>{property.bedrooms} Bedrooms</span></div>
                       <div className="flex items-center gap-2 text-textSecondary"><Bath className="w-4 h-4" /><span>{property.bathrooms} Bathrooms</span></div>
-                      <div className="flex items-center gap-2 text-textSecondary"><Square className="w-4 h-4" /><span>{property.areaSqFt.toLocaleString()} sq.ft.</span></div>
+                      <div className="flex items-center gap-2 text-textSecondary"><Square className="w-4 h-4" /><span>{(property.areaSqFt || 0).toLocaleString()} sq.ft.</span></div>
                       <div className="flex items-center gap-2 text-textSecondary"><Layers className="w-4 h-4" /><span>{property.propertyType}</span></div>
                     </div>
                   </div>
