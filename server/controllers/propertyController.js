@@ -75,7 +75,21 @@ export const getPropertyById = async (req, res) => {
 
 export const createProperty = async (req, res) => {
   try {
-    const property = new Property({ ...req.body, ownerId: req.user?.id || req.body.ownerId });
+    let ownerId = req.user?.id || req.body.ownerId;
+    if (!ownerId || ownerId === "" || ownerId === "current") {
+      const defaultOwner = await User.findOne({ role: "owner" });
+      if (defaultOwner) ownerId = defaultOwner._id;
+    }
+    const property = new Property({ ...req.body, ownerId });
+    await property.save();
+    res.status(201).json(property);
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ error: "Validation failed", details: error.errors });
+    }
+    res.status(500).json({ error: "Failed to create property", details: error.message });
+  }
+};);
     await property.save();
     res.status(201).json(property);
   } catch (error) {
@@ -241,3 +255,4 @@ export const getDashboardSummary = async (req, res) => {
     res.status(500).json({ error: "Failed to fetch dashboard summary", details: error.message });
   }
 };
+

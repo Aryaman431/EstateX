@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Home, Layers, Shield, Users, Building, Clock, Mail, MapPin, Phone, Eye, Edit, Trash2, Check, Flag, Plus, Search, Filter, Download, ArrowRight, ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -49,7 +49,7 @@ export default function Dashboard() {
   const [moderateModal, setModerateModal] = useState(null);
   const [allProperties, setAllProperties] = useState([]);
   const [allEnquiries, setAllEnquiries] = useState([]);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(1); const [adminTab, setAdminTab] = useState("properties");
 
   useEffect(() => {
     const fetchSummary = async () => {
@@ -285,38 +285,62 @@ export default function Dashboard() {
 
                 {role === "admin" && (
                   <>
-                    <div className="card mt-6">
-                      <div className="p-6 border-b border-border">
-                        <h2 className="font-display text-lg font-medium">All Properties (Moderation)</h2>
-                      </div>
-                      <div className="divide-y divide-border">
-                        {allProperties.map(prop => (
-                          <div key={prop._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-                            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-surface flex-shrink-0 overflow-hidden">
-                              {prop.images?.[0] ? (
-                                <img src={prop.images[0]} alt={prop.title} className="w-full h-full object-cover" />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-textMuted"><Building className="w-8 h-8" /></div>
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <h3 className="font-medium text-textPrimary truncate">{prop.title}</h3>
-                              <p className="text-sm text-textSecondary">{prop.locality}, {prop.city} ? {prop.propertyType}</p>
-                              <p className="text-sm font-mono text-accentBronze">{formatPrice(prop.price, prop.listingType)}</p>
-                            </div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${prop.status === "approved" ? "bg-green-100 text-green-700" : prop.status === "pending" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"}`}>{prop.status}</span>
-                              {prop.status !== "approved" && (
-                                <Button variant="bronze" size="sm" onClick={() => setModerateModal({ propertyId: prop._id, newStatus: "approved" })}>Approve</Button>
-                              )}
-                              {prop.status !== "flagged" && (
-                                <Button variant="outline" size="sm" onClick={() => setModerateModal({ propertyId: prop._id, newStatus: "flagged" })}>Flag</Button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                    <div className="flex gap-2 mb-6">
+                      <Button variant={adminTab === "properties" ? "bronze" : "outline"} onClick={() => setAdminTab("properties")} className="flex-1 sm:flex-none">Properties Moderation</Button>
+                      <Button variant={adminTab === "enquiries" ? "bronze" : "outline"} onClick={() => setAdminTab("enquiries")} className="flex-1 sm:flex-none">All Enquiries</Button>
                     </div>
+                    {adminTab === "properties" ? (
+                      <div className="card">
+                        <div className="p-6 border-b border-border">
+                          <h2 className="font-display text-lg font-medium">All Properties (Moderation)</h2>
+                        </div>
+                        <div className="divide-y divide-border">
+                          {allProperties.length === 0 ? <p className="p-12 text-center text-textMuted">No properties to moderate</p> : allProperties.map(prop => (
+                            <div key={prop._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-lg bg-surface flex-shrink-0 overflow-hidden">
+                                {prop.images?.[0] ? (
+                                  <img src={prop.images[0]} alt={prop.title} className="w-full h-full object-cover" />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-textMuted"><Building className="w-8 h-8" /></div>
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <h3 className="font-medium text-textPrimary truncate">{prop.title}</h3>
+                                <p className="text-sm text-textSecondary">{prop.locality}, {prop.city}</p>
+                                <p className="text-sm font-mono text-accentBronze">{formatPrice(prop.price, prop.listingType)}</p>
+                              </div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`px-2 py-1 rounded-full text-xs font-medium ${prop.status === "approved" ? "bg-green-100 text-green-700" : prop.status === "pending" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"}`}>{prop.status}</span>
+                                {prop.status !== "approved" && (
+                                  <Button variant="bronze" size="sm" onClick={() => setModerateModal({ propertyId: prop._id, newStatus: "approved" })}>Approve</Button>
+                                )}
+                                {prop.status !== "flagged" && (
+                                  <Button variant="outline" size="sm" onClick={() => setModerateModal({ propertyId: prop._id, newStatus: "flagged" })}>Flag</Button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="card">
+                        <div className="p-6 border-b border-border">
+                          <h2 className="font-display text-lg font-medium">All Enquiries</h2>
+                        </div>
+                        <div className="divide-y divide-border">
+                          {allEnquiries.length === 0 ? <p className="p-12 text-center text-textMuted">No enquiries found</p> : allEnquiries.slice(0, 50).map(enq => (
+                            <div key={enq._id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                              <div className="flex-1">
+                                <p className="font-medium text-textPrimary">{enq.senderName} ({enq.senderEmail})</p>
+                                <p className="text-sm text-textSecondary">{enq.propertyId?.title || "Unknown property"}</p>
+                                <p className="text-xs text-textMuted">{formatDate(enq.createdAt)}</p>
+                              </div>
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${enq.status === "new" ? "bg-blue-100 text-blue-700" : enq.status === "contacted" ? "bg-amber-100 text-amber-700" : enq.status === "closed" ? "bg-gray-100 text-gray-700" : "bg-green-100 text-green-700"}`}>{enq.status}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="card mt-6">
                       <div className="p-6 border-b border-border">
@@ -450,6 +474,7 @@ function StatCard({ icon: Icon, label, value, color }) {
     </div>
   );
 }
+
 
 
 

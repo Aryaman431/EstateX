@@ -1,3 +1,4 @@
+import PropertyMap from "../components/PropertyMap";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Filter, X, MapPin, ChevronLeft, ChevronRight, Grid, Map, GitBranch } from "lucide-react";
@@ -326,15 +327,7 @@ export default function Discover() {
                     {renderPagination()}
                   </>
                 ) : (
-                  <div className="aspect-video bg-surface rounded-2xl border border-border relative overflow-hidden">
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="text-center p-8">
-                        <MapPin className="w-12 h-12 text-textMuted mx-auto mb-4" />
-                        <h3 className="font-display text-xl text-textPrimary mb-2">Interactive Map</h3>
-                        <p className="text-textSecondary">Map view with price pins synced to listings</p>
-                      </div>
-                    </div>
-                  </div>
+                  <PropertyMap properties={properties} />
                 )}
               </div>
             </div>
@@ -453,3 +446,5 @@ export default function Discover() {
     );
   }
 }
+
+
