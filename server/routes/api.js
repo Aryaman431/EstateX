@@ -12,7 +12,8 @@ router.get("/properties", [
   query("limit").optional().isInt({ min: 1, max: 100 }),
   query("minPrice").optional().isFloat({ min: 0 }),
   query("maxPrice").optional().isFloat({ min: 0 }),
-  query("bedrooms").optional().isInt({ min: 0 })
+  query("bedrooms").optional().isInt({ min: 0 }),
+  query("status").optional().isIn(["pending", "approved", "flagged"])
 ], validate, propertyController.getProperties);
 
 router.get("/properties/:id", [
@@ -32,11 +33,13 @@ router.post("/properties", [
   body("areaSqFt").isFloat({ min: 0 }),
   body("bedrooms").isInt({ min: 0 }),
   body("bathrooms").isInt({ min: 0 }),
-  body("ownerId").optional().isMongoId()
+  body("status").optional().isIn(["pending", "approved", "flagged"]),
+  body("ownerId").optional({ values: "falsy" }).isMongoId()
 ], validate, propertyController.createProperty);
 
 router.patch("/properties/:id", [
-  param("id").isMongoId()
+  param("id").isMongoId(),
+  body("status").optional().isIn(["pending", "approved", "flagged"])
 ], validate, propertyController.updateProperty);
 
 router.delete("/properties/:id", [

@@ -24,12 +24,13 @@ export const getProperties = async (req, res) => {
       minPrice,
       maxPrice,
       bedrooms,
-
+      status,
       page = 1,
       limit = 12
     } = req.query;
 
-    const query = {};    if (status) query.status = status;
+    const query = {};
+    if (status) query.status = status;
     if (search) {
       query.$or = [
         { title: { $regex: search, $options: "i" } },
@@ -236,7 +237,19 @@ export const getDashboardSummary = async (req, res) => {
       User.countDocuments().catch(() => 0)
     ]);
 
-    let summary = { totalProperties, approvedProperties, pendingProperties, flaggedProperties, totalEnquiries, totalUsers };
+    let summary = {
+      totalProperties,
+      approvedProperties,
+      pendingProperties,
+      flaggedProperties,
+      totalEnquiries,
+      totalUsers,
+      admin: {
+        totalProperties,
+        pendingApproval: pendingProperties,
+        totalUsers
+      }
+    };
 
     if (role === "owner" || role === "agent") {
       let myProperties = 0;
@@ -250,7 +263,14 @@ export const getDashboardSummary = async (req, res) => {
           // fallback safely
         }
       }
-      summary = { ...summary, myProperties, myEnquiries };
+      summary = {
+        ...summary,
+        owner: {
+          listingsCount: myProperties,
+          enquiriesReceived: myEnquiries,
+          totalViews: 0
+        }
+      };
     } else if (role === "seeker") {
       let savedCount = 0;
       let myEnquiries = 0;
@@ -265,7 +285,14 @@ export const getDashboardSummary = async (req, res) => {
           // fallback safely
         }
       }
-      summary = { ...summary, savedProperties: savedCount, myEnquiries };
+      summary = {
+        ...summary,
+        seeker: {
+          shortlistedCount: savedCount,
+          enquiriesCount: myEnquiries,
+          visitsCount: 0
+        }
+      };
     }
 
     res.json(summary);

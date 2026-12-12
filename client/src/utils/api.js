@@ -1,14 +1,18 @@
 ﻿import axios from "axios";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
+  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:5000/api" : "/api"),
   headers: { "Content-Type": "application/json" }
 });
 
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const message = error.response?.data?.error || error.message || "An error occurred";
+    const responseData = error.response?.data;
+    const detail = Array.isArray(responseData?.details)
+      ? responseData.details.map(item => item.msg).filter(Boolean).join(", ")
+      : responseData?.details;
+    const message = [responseData?.error, detail].filter(Boolean).join(": ") || error.message || "An error occurred";
     return Promise.reject(new Error(message));
   }
 );

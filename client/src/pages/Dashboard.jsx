@@ -51,6 +51,7 @@ export default function Dashboard() {
   const [moderateModal, setModerateModal] = useState(null);
   const [allProperties, setAllProperties] = useState([]);
   const [allEnquiries, setAllEnquiries] = useState([]);
+  const [feedback, setFeedback] = useState(null);
   const [page, setPage] = useState(1); const [adminTab, setAdminTab] = useState("properties");
 
   useEffect(() => {
@@ -85,6 +86,7 @@ export default function Dashboard() {
   const handlePropertySubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
+    setFeedback(null);
     try {
       const data = {
         ...propertyForm,
@@ -105,23 +107,26 @@ export default function Dashboard() {
       setPropertyModal(false);
       setEditingProperty(null);
       resetForm();
+      setFeedback({ type: "success", message: editingProperty ? "Listing updated successfully." : "Listing created successfully." });
       const propsRes = await propertyApi.getAll({ ownerId: "current", limit: 50 });
       setMyProperties(propsRes.data.properties);
     } catch (err) {
-      alert(err.message);
+      setFeedback({ type: "error", message: err.message || "Failed to save listing." });
     } finally {
       setSaving(false);
     }
   };
 
   const handleModerate = async (propertyId, newStatus) => {
+    setFeedback(null);
     try {
       await propertyApi.update(propertyId, { status: newStatus });
       const propsRes = await propertyApi.getAll({ limit: 100 });
       setAllProperties(propsRes.data.properties);
       setModerateModal(null);
+      setFeedback({ type: "success", message: `Listing ${newStatus === "approved" ? "approved" : "flagged"} successfully.` });
     } catch (err) {
-      alert(err.message);
+      setFeedback({ type: "error", message: err.message || "Failed to moderate listing." });
     }
   };
 
@@ -201,6 +206,11 @@ export default function Dashboard() {
               </div>
             ) : (
               <>
+                {feedback && (
+                  <div role="alert" className={`mb-6 rounded-lg border p-4 ${feedback.type === "success" ? "border-green-300 bg-green-50 text-green-800" : "border-red-300 bg-red-50 text-red-800"}`}>
+                    {feedback.message}
+                  </div>
+                )}
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
                   {role === "seeker" && summary.seeker && (
                     <>
